@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'games-v6';
+﻿const CACHE_NAME = 'games-v7';
 const ASSETS = [
   './index.html',
   './',
@@ -40,5 +40,6 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
 
 

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -497,7 +497,7 @@
           <div class="info-card">
             <div class="kv"><span>Режим</span><b id="sideMode">Классика</b></div>
             <div class="kv"><span>Сложность</span><b id="sideDifficulty">Нормально</b></div>
-            <div class="kv"><span>Стенa</span><b id="sideWalls">Вкл.</b></div>
+            <div class="kv"><span>Стены</span><b id="sideWalls">Вкл.</b></div>
           </div>
           <div class="info-card">
             <p><strong>Бонусы:</strong><br>⭐ +5 очков<br>⏱ Замедление<br>✨ Двойные очки</p>
@@ -806,7 +806,7 @@
       homeRecordsEl.textContent = leaderboard.length;
     }
 
-    function getDifficultyLabel(v){ return ({easy:'РњРµРґР»РµРЅРЅРѕ', normal:'РќРѕСЂРјР°Р»СЊРЅРѕ', hard:'Р‘С‹СЃС‚СЂРѕ'})[v] || v; }
+    function getDifficultyLabel(v){ return ({easy:'Медленно', normal:'Нормально', hard:'Быстро'})[v] || v; }
     function getDifficultySpeed() { const d = difficultySelect.value; return d === 'easy' ? 200 : d === 'hard' ? 110 : 150; }
     function getDifficultyMinSpeed() { const d = difficultySelect.value; return d === 'easy' ? 90 : d === 'hard' ? 50 : 60; }
     function applyModeSettings() {
@@ -816,7 +816,7 @@
       gameModePill.textContent = getModeLabel(mode);
       sideModeEl.textContent = getModeLabel(mode);
       sideDifficultyEl.textContent = getDifficultyLabel(difficultySelect.value);
-      sideWallsEl.textContent = wallsPass ? 'Р’С‹РєР». (РїСЂРѕС…РѕРґ)' : 'Р’РєР».';
+      sideWallsEl.textContent = wallsPass ? 'Выкл. (проход)' : 'Вкл.';
     }
     function setGameStatePill(text) { gameStatePill.textContent = text; }
 
@@ -848,8 +848,7 @@
       }
     }
     function applyTheme() { document.body.classList.toggle('light', themeSelect.value === 'light'); }
-    function getModeLabel(v) { return ({classic:'РљР»Р°СЃСЃРёРєР°', nowalls:'Р‘РµР· СЃС‚РµРЅ', timeattack:'РќР° РІСЂРµРјСЏ', obstacles:'РџСЂРµРїСЏС‚СЃС‚РІРёСЏ'})[v] || v; }
-
+    function getModeLabel(v) { return ({classic:'Классика', nowalls:'Без стен', timeattack:'На время', obstacles:'Препятствия'})[v] || v; }
     function updateBestScore() {
       if (score > bestScore) {
         bestScore = score; localStorage.setItem('snakeBestScore', String(bestScore)); bestScoreEl.textContent = bestScore;
@@ -875,7 +874,7 @@
       }
       leaderboard.forEach((item, idx) => {
         const li=document.createElement('li');
-        li.innerHTML = `<div class="rec-left"><div class="rec-rank">${idx+1}</div><div><div class="rec-score">${item.score} РѕС‡РєРѕРІ</div><div class="rec-meta">${item.mode} вЂў ${item.date}</div></div></div><div class="rec-badge">TOP ${idx+1}</div>`;
+        li.innerHTML = `<div class="rec-left"><div class="rec-rank">${idx+1}</div><div><div class="rec-score">${item.score} очков</div><div class="rec-meta">${item.mode} • ${item.date}</div></div></div><div class="rec-badge">TOP ${idx+1}</div>`;
         leaderboardListEl.appendChild(li);
       });
     }
@@ -926,7 +925,7 @@
       hideGameOverModal();
       setGameStatePill('Р“РѕС‚РѕРІ Рє СЃС‚Р°СЂС‚Сѓ');
     }
-    function updateTimeLevel(){ timeLevelEl.textContent = (mode==='timeattack') ? `${timeLeft}СЃ` : `РЈСЂ. ${level}`; }
+    function updateTimeLevel(){ timeLevelEl.textContent = (mode==='timeattack') ? `${timeLeft}с` : `Ур. ${level}`; }
 
     // ---------- Effects ----------
     function addFloatingText(text,x,y,color='#fff',size=18){ floatingTexts.push({text,x,y,color,size,life:50,maxLife:50}); }
@@ -1258,3 +1257,9 @@
   </script>
 </body>
 </html>
+
+
+
+
+
+
