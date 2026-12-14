@@ -515,96 +515,160 @@
       return cells.size;
     }
 
+
     // --------- Drag & drop ---------
     function getBoardMetrics() {
       const rect = boardEl.getBoundingClientRect();
       const style = getComputedStyle(boardEl);
       const padL = parseFloat(style.paddingLeft) || 10;
       const padT = parseFloat(style.paddingTop) || 10;
+      const padR = parseFloat(style.paddingRight) || 10;
+      const padB = parseFloat(style.paddingBottom) || 10;
       const gap = parseFloat(style.gap) || 6;
-      const innerW = rect.width - padL - (parseFloat(style.paddingRight)||10);
+      const innerW = rect.width - padL - padR;
       const cell = (innerW - gap * (SIZE - 1)) / SIZE;
-      return { rect, padL, padT, gap, cell };
+      return { rect, padL, padT, padR, padB, gap, cell };
     }
 
     function onPiecePointerDown(e, slotIndex) {
       const piece = pieces[slotIndex];
       if (!piece || drag) return;
       e.preventDefault();
-      const pieceEl = e.currentTarget;
-      const rect = pieceEl.getBoundingClientRect();
-      const isTouch = e.pointerType === 'touch';
-      const lift = isTouch ? 70 : 0;
 
-      // create ghost
+      const pieceEl = e.currentTarget;
+      const isTouch = e.pointerType === 'touch';
+      const lift = isTouch ? 64 : 18;
+
+      // Build ghost using actual board cell size so it matches the grid.
+      const m = getBoardMetrics();
       const b = shapeBounds(piece.shape);
+      const cellSize = m.cell;
+      const ghostGap = m.gap;
+
       const ghost = document.createElement('div');
       ghost.className = 'drag-ghost';
-      const cellSize = 40; // ghost cell size
       ghost.style.gridTemplateColumns = `repeat(${b.cols}, ${cellSize}px)`;
       ghost.style.gridTemplateRows = `repeat(${b.rows}, ${cellSize}px)`;
-      ghost.style.gap = '6px';
+      ghost.style.gap = `${ghostGap}px`;
+
       const filled = new Set(piece.shape.map(([r,c]) => `${r},${c}`));
       for (let r=0;r<b.rows;r++) for (let c=0;c<b.cols;c++) {
         const p = document.createElement('div');
         const on = filled.has(`${r},${c}`);
         p.className = 'p-cell' + (on ? '' : ' empty');
-        if (on) { p.style.background = piece.color; p.style.boxShadow = 'inset 0 1px 0 rgba(255,255,255,.28)'; }
+        if (on) {
+          p.style.width = cellSize + 'px';
+          p.style.height = cellSize + 'px';
+          p.style.borderRadius = Math.max(8, cellSize * 0.28) + 'px';
+          p.style.background = piece.color;
+          p.style.boxShadow = 'inset 0 1px 0 rgba(255,255,255,.28)';
+        } else {
+          p.style.width = cellSize + 'px';
+          p.style.height = cellSize + 'px';
+        }
         ghost.appendChild(p);
       }
       document.body.appendChild(ghost);
 
-      // offset so ghost is centered above pointer
-      const ghostW = b.cols * cellSize + (b.cols - 1) * 6;
-      const ghostH = b.rows * cellSize + (b.rows - 1) * 6;
+      const ghostW = b.cols * cellSize + (b.cols - 1) * ghostGap;
+      const ghostH = b.rows * cellSize + (b.rows - 1) * ghostGap;
       const offsetX = ghostW / 2;
       const offsetY = ghostH / 2 + lift;
 
-      drag = { slotIndex, piece, ghost, pointerId: e.pointerId, offsetX, offsetY, cellSize, ghostGap: 6, lift };
-      positionGhost(e.clientX, e.clientY);
-      renderTray();
-      statusPill.textContent = 'Поставь фигуру на поле';
-      pieceEl.setPointerCapture && pieceEl.setPointerCapture(e.pointerId);
+      drag = { slotIndex, piece, ghost, pointerId: e.pointerId, offsetX, offsetY, cellSize, ghostGap, lift, sourceEl: pieceEl };
 
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
-      window.addEventListener('pointercancel', onPointerUp);
+      // Hide source piece WITHOUT rebuilding tray (rebuilding breaks pointer/touch on iOS).
+      pieceEl.classList.add('hidden');
+
+      // Capture pointer if possible.
+      try { pieceEl.setPointerCapture(e.pointerId); } catch (_) {}
+
+      positionGhost(e.clientX, e.clientY);
+      statusPill.textContent = 'Поставь фигуру на поле';
+
+      window.addEventListener('pointermove', onPointerMove, { passive: false });
+      window.addEventListener('pointerup', onPointerUp, { passive: false });
+      window.addEventListener('pointercancel', onPointerUp, { passive: false });
     }
 
     function positionGhost(clientX, clientY) {
       if (!drag) return;
-      drag.ghost.style.left = (clientX - drag.offsetX) + 'px';
-      drag.ghost.style.top = (clientY - drag.offsetY) + 'px';
+      drag.ghost.style.transform = `translate(${Math.round(clientX - drag.offsetX)}px, ${Math.round(clientY - drag.offsetY)}px)`;
+      drag.ghost.style.left = '0px';
+      drag.ghost.style.top = '0px';
       updatePreview(clientX, clientY);
     }
 
     function clearPreview() {
-      previewCells.forEach(({r,c,cls}) => { const el = cellEl(r,c); if (el) el.classList.remove('ghost','ghost-bad'); });
+      previewCells.forEach(({r,c}) => {
+        const el = cellEl(r,c);
+        if (el) el.classList.remove('ghost','ghost-bad');
+      });
       previewCells = [];
+    }
+
+    function getSnappedPlacement(clientX, clientY) {
+      if (!drag) return null;
+      const m = getBoardMetrics();
+      const { piece } = drag;
+      const b = shapeBounds(piece.shape);
+      const step = m.cell + m.gap;
+
+      // Ghost top-left in viewport coordinates
+      const ghostLeft = clientX - drag.offsetX;
+      const ghostTop = clientY - drag.offsetY;
+
+      // Center of the piece's (0,0) cell in the ghost
+      const anchorX = ghostLeft + m.cell / 2;
+      const anchorY = ghostTop + m.cell / 2;
+
+      let baseC = Math.round((anchorX - m.rect.left - m.padL - m.cell / 2) / step);
+      let baseR = Math.round((anchorY - m.rect.top - m.padT - m.cell / 2) / step);
+
+      // Clamp inside board for the piece bounds
+      const maxBaseR = SIZE - b.rows;
+      const maxBaseC = SIZE - b.cols;
+      baseR = Math.max(0, Math.min(maxBaseR, baseR));
+      baseC = Math.max(0, Math.min(maxBaseC, baseC));
+
+      return { r: baseR, c: baseC };
+    }
+
+    function pointerNearBoard(clientX, clientY) {
+      const m = getBoardMetrics();
+      const margin = m.cell * 1.5;
+      return clientX >= m.rect.left - margin && clientX <= m.rect.right + margin &&
+             clientY >= m.rect.top - margin && clientY <= m.rect.bottom + margin;
     }
 
     function updatePreview(clientX, clientY) {
       clearPreview();
       if (!drag) return;
-      const m = getBoardMetrics();
-      // Calculate top-left of ghost's grid relative to board
-      const ghostLeft = clientX - drag.offsetX;
-      const ghostTop = clientY - drag.offsetY;
-      // map ghost (0,0) cell center to board cell
-      const anchorX = ghostLeft + drag.cellSize / 2;
-      const anchorY = ghostTop + drag.cellSize / 2;
-      const c = Math.round((anchorX - m.rect.left - m.padL - m.cell/2) / (m.cell + m.gap));
-      const r = Math.round((anchorY - m.rect.top - m.padT - m.cell/2) / (m.cell + m.gap));
 
-      drag.target = {r,c};
+      const placement = getSnappedPlacement(clientX, clientY);
+      if (!placement) return;
+      const { r, c } = placement;
+      drag.target = { r, c };
+
       const valid = canPlace(drag.piece.shape, r, c);
       drag.valid = valid;
+
+      // Only show preview when pointer/ghost is around board area
+      if (!pointerNearBoard(clientX, clientY)) {
+        drag.valid = false;
+        drag.target = null;
+        return;
+      }
 
       for (const [dr,dc] of drag.piece.shape) {
         const rr = r + dr, cc = c + dc;
         if (rr >= 0 && rr < SIZE && cc >= 0 && cc < SIZE) {
           const el = cellEl(rr,cc);
-          if (el && !board[rr][cc]) {
+          if (!el) continue;
+          if (board[rr][cc]) {
+            el.classList.add('ghost-bad');
+            previewCells.push({r:rr,c:cc});
+          } else {
             el.classList.add(valid ? 'ghost' : 'ghost-bad');
             previewCells.push({r:rr,c:cc});
           }
@@ -614,24 +678,31 @@
 
     function onPointerMove(e) {
       if (!drag || e.pointerId !== drag.pointerId) return;
+      e.preventDefault();
       positionGhost(e.clientX, e.clientY);
+    }
+
+    function endDragCleanup() {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
     }
 
     function onPointerUp(e) {
       if (!drag || e.pointerId !== drag.pointerId) return;
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
+      e.preventDefault();
+      endDragCleanup();
 
-      const {piece, slotIndex, target, valid} = drag;
+      const {piece, slotIndex, target, valid, ghost, sourceEl} = drag;
       clearPreview();
-      drag.ghost.remove();
+      ghost.remove();
       drag = null;
 
       if (valid && target) {
         commitPlacement(piece, slotIndex, target.r, target.c);
       } else {
-        renderTray();
+        // Return piece to tray
+        if (sourceEl) sourceEl.classList.remove('hidden');
         statusPill.textContent = 'Не помещается сюда';
       }
     }
@@ -721,3 +792,6 @@
   </script>
 </body>
 </html>
+
+
+
