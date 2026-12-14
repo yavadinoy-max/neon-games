@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Neon Games</title>
+  <meta name="theme-color" content="#0a1224" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Neon Games" />
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    :root{
+      --bg0:#060a16; --bg1:#0d1630; --bg2:#171233;
+      --surface:rgba(18,26,48,.74); --line:rgba(255,255,255,.10);
+      --text:#eef5ff; --muted:#9fb0ca;
+      --green:#49e38d; --blue:#66a8ff; --purple:#b388ff; --pink:#f472b6;
+      --shadow:0 24px 70px rgba(0,0,0,.42);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;padding:0}
+    body{
+      min-height:100dvh;
+      font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(900px 500px at 10% 10%, rgba(73,227,141,.14), transparent 60%),
+        radial-gradient(800px 500px at 90% 12%, rgba(102,168,255,.16), transparent 58%),
+        radial-gradient(700px 500px at 50% 100%, rgba(244,114,182,.14), transparent 60%),
+        linear-gradient(165deg,var(--bg0),var(--bg1) 45%,var(--bg2));
+      overflow-x:hidden;
+    }
+    .ambient{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+    .blob{position:absolute;border-radius:999px;filter:blur(55px);opacity:.45;animation:float 14s ease-in-out infinite}
+    .blob.a{width:280px;height:280px;left:-60px;top:20px;background:rgba(73,227,141,.5)}
+    .blob.b{width:320px;height:320px;right:-70px;top:120px;background:rgba(102,168,255,.45);animation-delay:-4s}
+    .blob.c{width:260px;height:260px;left:25%;bottom:-40px;background:rgba(244,114,182,.4);animation-delay:-8s}
+    @keyframes float{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(0,-18px,0) scale(1.05)}}
+    .app{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:20px 14px calc(28px + env(safe-area-inset-bottom));min-height:100dvh}
+    .hero{padding:28px 10px 10px;text-align:center}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#dbe8ff;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:14px}
+    .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 6px rgba(73,227,141,.12)}
+    h1{margin:0;font-size:clamp(42px,8vw,74px);line-height:.95;letter-spacing:-1.5px}
+    .grad{background:linear-gradient(135deg,#effff7 0%,#8ef0bf 28%,#9ec8ff 60%,#f2b3da 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .hero p{margin:16px auto 0;max-width:640px;color:var(--muted);font-size:16px;line-height:1.75}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:28px}
+    .card{
+      position:relative; overflow:hidden;
+      background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03)),var(--surface);
+      border:1px solid var(--line); border-radius:28px; box-shadow:var(--shadow);
+      backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+      padding:22px; display:flex; flex-direction:column; min-height:360px;
+      text-decoration:none; color:inherit; transition:transform .18s ease, border-color .18s ease;
+    }
+    .card:hover{transform:translateY(-3px); border-color:rgba(255,255,255,.18)}
+    .card::before{content:"";position:absolute;inset:auto -40px -40px auto;width:220px;height:220px;border-radius:50%;filter:blur(10px);opacity:.7;pointer-events:none}
+    .card.snake::before{background:radial-gradient(circle at 30% 30%, rgba(73,227,141,.35), rgba(73,227,141,0))}
+    .card.blocks::before{background:radial-gradient(circle at 30% 30%, rgba(244,114,182,.28), rgba(244,114,182,0))}
+    .tag{display:inline-flex;align-self:flex-start;padding:7px 11px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#dbe8ff}
+    .icon{
+      width:72px;height:72px;border-radius:22px;display:grid;place-items:center;font-size:36px;margin:18px 0 14px;
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow:0 10px 24px rgba(0,0,0,.18);
+    }
+    .snake .icon{background:linear-gradient(135deg,rgba(73,227,141,.25),rgba(102,168,255,.2))}
+    .blocks .icon{background:linear-gradient(135deg,rgba(167,139,250,.25),rgba(244,114,182,.2))}
+    .card h2{margin:0;font-size:34px;letter-spacing:-.8px}
+    .card p{margin:10px 0 0;color:var(--muted);line-height:1.7;font-size:15px;max-width:360px}
+    .features{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+    .feat{padding:8px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#dce8f8}
+    .cta{margin-top:auto;padding-top:22px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .play{
+      display:inline-flex;align-items:center;gap:8px;padding:13px 18px;border-radius:14px;font-weight:800;
+      color:white;border:1px solid transparent;
+    }
+    .snake .play{background:linear-gradient(135deg,#32d67f,#1fb86a);box-shadow:0 12px 28px rgba(50,214,127,.22)}
+    .blocks .play{background:linear-gradient(135deg,#a78bfa,#7c5cff);box-shadow:0 12px 28px rgba(124,92,255,.22)}
+    .arrow{color:var(--muted);font-size:14px;font-weight:700}
+    .footer{margin-top:20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7;padding:10px}
+    .footer strong{color:var(--text)}
+    @media (max-width:800px){
+      .grid{grid-template-columns:1fr}
+      .card{min-height:300px}
+      .hero{padding-top:18px}
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient"><div class="blob a"></div><div class="blob b"></div><div class="blob c"></div></div>
+  <div class="app">
+    <div class="hero">
+      <div class="eyebrow"><span class="dot"></span>Мобильные игры в браузере</div>
+      <h1><span class="grad">Neon Games</span></h1>
+      <p>Две красивые игры в одном месте: классическая Snake и головоломка Block Blast. Удобно открываются на iPhone и работают как веб-приложение.</p>
+    </div>
+
+    <div class="grid">
+      <a class="card snake" href="snake.html">
+        <span class="tag">Аркада</span>
+        <div class="icon">🐍</div>
+        <h2>Snake</h2>
+        <p>Современная змейка с бонусами, режимами, рекордами, свайп-управлением и плавной анимацией.</p>
+        <div class="features">
+          <span class="feat">Свайпы</span>
+          <span class="feat">Бонусы</span>
+          <span class="feat">Режимы</span>
+          <span class="feat">Рекорды</span>
+        </div>
+        <div class="cta">
+          <span class="play">▶ Играть</span>
+          <span class="arrow">Открыть →</span>
+        </div>
+      </a>
+
+      <a class="card blocks" href="block-blast.html">
+        <span class="tag">Головоломка</span>
+        <div class="icon">🧩</div>
+        <h2>Block Blast</h2>
+        <p>Перетаскивай фигуры на поле 8×8, собирай линии, делай комбо и набирай максимум очков.</p>
+        <div class="features">
+          <span class="feat">Drag & drop</span>
+          <span class="feat">Комбо</span>
+          <span class="feat">8×8</span>
+          <span class="feat">Рекорд</span>
+        </div>
+        <div class="cta">
+          <span class="play">▶ Играть</span>
+          <span class="arrow">Открыть →</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="footer">
+      <strong>Совет для iPhone:</strong> открой сайт в Safari → «Поделиться» → «На экран „Домой“».
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

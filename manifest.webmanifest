@@ -1,0 +1,20 @@
+{
+  "name": "Neon Games — Snake & Block Blast",
+  "short_name": "Neon Games",
+  "description": "Snake и Block Blast в современном дизайне",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a1224",
+  "theme_color": "#101a33",
+  "orientation": "portrait",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
